@@ -12,6 +12,8 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
 
+ASSET_ROOT = Path(__file__).resolve().parents[1]
+
 
 SPARSE_METHODS = (
     ("uniform", "#3973ac", "o", "Uniform sparse GPFA"),
@@ -174,10 +176,20 @@ def main():
         "--input",
         type=Path,
         nargs="+",
-        default=[Path("hard_sparse_results.json")],
+        default=[
+            ASSET_ROOT / "results" / "figure_2_hard_sparse_results.json",
+            ASSET_ROOT / "results" / "figure_2_hard_sparse_rq_P160.json",
+            ASSET_ROOT
+            / "results"
+            / "figure_2_hard_sparse_rq_P320_uniform.json",
+        ],
         help="one or more result JSON files; multiple files are merged by P",
     )
-    parser.add_argument("--output", type=Path, default=Path("hard_sparse_results.png"))
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=ASSET_ROOT / "figures" / "figure_2_sparse_rq_results.png",
+    )
     parser.add_argument(
         "--rows",
         type=parse_rows,
@@ -255,6 +267,7 @@ def main():
     )
     figure.suptitle("Exact BlockInvGPFA and Sparse GPFA: Computation and Latent Generalization", y=0.94)
     figure.tight_layout(rect=(0, 0, 1, 0.92))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(args.output, dpi=180, bbox_inches="tight")
     plt.close(figure)
     print(f"Plot saved to {args.output}")
