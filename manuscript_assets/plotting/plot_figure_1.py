@@ -3,13 +3,15 @@
 # license Modified BSD, see LICENSE.txt for details.
 # ...
 
+import argparse
 import os
 import json
+from pathlib import Path
 import numpy as np
+import matplotlib as mpl
+mpl.use("Agg")
 import matplotlib.pyplot as plt
 from scipy.stats import sem
-
-import matplotlib as mpl
 
 # ─── Global Matplotlib style settings ────────────────────────────────────────
 mpl.rcParams.update({
@@ -408,42 +410,54 @@ def plot_all_four_1x4(
     fig.savefig(outpath)
     plt.close(fig)
 
-# ─── main ───────────────────────────────────────────────────────────────────
+ASSET_ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Create manuscript Figure 1 from GPFA profiling results."
+    )
+    parser.add_argument(
+        "--synthetic-results",
+        type=Path,
+        default=ASSET_ROOT / "results" / "figure_1_synthetic_results.json",
+        help="synthetic benchmark JSON produced by figure_1_gpfa_variants.py",
+    )
+    parser.add_argument(
+        "--neural-results",
+        type=Path,
+        default=ASSET_ROOT / "results" / "figure_1_neural_results.json",
+        help="neural-data benchmark JSON",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=ASSET_ROOT / "figures" / "figure_1_application2all_data.png",
+        help="destination image",
+    )
+    args = parser.parse_args()
+
+    synthetic = load_results(args.synthetic_results)
+    neural = load_results(args.neural_results)
+    synthetic_absolute = extract_stats(synthetic, mode="abs", sem_ddof=1)
+    synthetic_ratios = extract_stats(
+        synthetic, mode="ratio", base_old=BASE_OLD, ratio_ddof=0
+    )
+    neural_absolute = extract_stats(neural, mode="infer", sem_ddof=1)
+    neural_ratios = extract_stats(
+        neural, mode="ratio", base_old=BASE_OLD, ratio_ddof=0
+    )
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    plot_all_four_1x4(
+        synthetic_absolute,
+        synthetic_ratios,
+        neural_absolute,
+        neural_ratios,
+        args.output,
+    )
+    print(f"Figure saved to {args.output}")
+
+
 if __name__ == "__main__":
-    src_synthetic_data = "../inverse_comparions.json"
-    src_real_data = "../docs/inverse_comparison_neuro.json"
-
-    infer_dst_syn = "synthetic_data/avg_infer_latents_runtime_comparison.png"
-    ratio_dst_syn = "synthetic_data/avg_infer_latents_runtime_ratios.png"
-
-    infer_dst_real = "real_data/avg_infer_latents_runtime_comparison.png"
-    ratio_dst_real = "real_data/avg_infer_latents_runtime_ratios.png"
-
-    results_syn = load_results(src_synthetic_data)
-    results_real = load_results(src_real_data)
-
-    infer_stats_syn = extract_stats(results_syn, mode="abs", sem_ddof=1)
-    # plot_infer(infer_stats_syn, infer_dst_syn)
-
-    infer_stats_real = extract_stats(results_real, mode="infer", sem_ddof=1)
-    # plot_infer_bar(infer_stats_real, infer_dst_real)
-
-    ratio_stats_syn = extract_stats(results_syn, mode="ratio", base_old=BASE_OLD, ratio_ddof=0)
-    # plot_ratio(ratio_stats_syn, ratio_dst_syn)
-
-    ratio_stats_real = extract_stats(results_real, mode="ratio", base_old=BASE_OLD, ratio_ddof=0)
-    # plot_ratio_bar(ratio_stats_real, ratio_dst_real)
-
-    # combined figures
-    abs_handles, abs_labels = plot_synthetic_combined(
-        infer_stats_syn, ratio_stats_syn,   "combined/application2synthetic_data.png"
-        )
-    plot_neural_combined(
-        infer_stats_real, ratio_stats_real, abs_handles, abs_labels,
-        "combined/application2neural_data.png"
-        )
-    # plot_all_four_1x4(
-    #     infer_stats_syn, ratio_stats_syn,
-    #     infer_stats_real, ratio_stats_real,
-    #     "combined/application2all_data.png"
-    # )
+    main()

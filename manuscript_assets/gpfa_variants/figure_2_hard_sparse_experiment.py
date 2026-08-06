@@ -18,14 +18,15 @@ from sklearn.gaussian_process.kernels import (
 )
 from sklearn.linear_model import LinearRegression
 
-from .blockinvgpfa import BlockInvGPFA
-from .sparsegpfa import SparseGPFA
+from blockinvgpfa import BlockInvGPFA
+from .figure_2_sparse_gpfa import SparseGPFA
 
 
 CONDITIONS = {
     "Variable trial lengths": [650, 750, 850, 950, 1050, 1150, 1250, 1350],
     "Fixed trial lengths": [1000] * 8,
 }
+ASSET_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MS = [5, 10, 20, 40, 80, 120]
 DEFAULT_SEEDS = [0, 10, 42, 100, 123, 256, 1024, 2024, 2718, 31415]
 TRUE_LENGTH_SCALES = [0.5, 0.7, 0.9, 1.1]
@@ -325,7 +326,11 @@ def main():
     parser.add_argument("--inducing-update-ftol", type=float, default=1e-7)
     parser.add_argument("--inducing-update-gtol", type=float, default=1e-5)
     parser.add_argument("--verbose", type=int, default=0)
-    parser.add_argument("--output", type=Path, default=Path("hard_sparse_results.json"))
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=ASSET_ROOT / "results" / "figure_2_hard_sparse_results.json",
+    )
     args = parser.parse_args()
     if args.em_iters < 3:
         raise ValueError("--em-iters must be at least 3 for likelihood-free exact timings")
@@ -451,6 +456,7 @@ def main():
         "results": aggregate(raw),
         "raw_results": raw,
     }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"\nResults saved to {args.output}")
 
